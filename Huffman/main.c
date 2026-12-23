@@ -41,9 +41,46 @@ struct Node* insertSorted(struct Node* head, struct Node* n) {
     }
     struct Node* cur = head;
     while (cur->next != NULL && cur->next->freq <= n->freq) //loop lehad matl2e el makan el sah lel el node el gdeda 
-        cur = cur->next;//hena ehna benhshor el node el gdeda fel nos ben currant wel node wel node el baado 
-    n->next = cur->next;
+        cur = cur->next; 
+    n->next = cur->next; //hena ehna benhshor el node el gdeda fel nos ben currant wel node wel node el baado 
     cur->next = n;
     return head; // el head zy mahowa matghyarsh 
+} 
+// PART 2 : function counts  every char in the file and returns the total number of chars 
+int countCharacters(const char* fileName, int freq[256]) {
+    int i, c, total = 0;
+    for (i = 0; i < 256; i++) // set all 256 slots to 0 before counting
+        freq[i] = 0;                     //we ehna ben3ml keda 3shan ne clear el memory garbage   
+    FILE* f = fopen(fileName, "rb");    // we used rb no r so windows dosent change the line endings 
+    if (f == NULL) //if the fie didnot open return -1 3shan keda ehna ben20l en el file da msh shghal 3shan mostahel ykon fe file hagmo bel negative 
+        return -1;             //la2en el file mostahel ykon a2al men zero 
+    while ((c = fgetc(f)) != EOF) { // loop betkra2 el file harf harf we kol harf betzwed khanto 1 we betzwed lehad el end of the file 
+        freq[c]++;
+        total++;
+    }
+    fclose(f);// close the file afteer finshing 
+    return total; // betrga3 3dad el hrof kolo
+}
+  //print every char zahar and it's count 
+void printTable(int freq[256]) { 
+    int i;
+    printf("Char  Count\n");
+    for (i = 0; i < 256; i++) {
+        if (freq[i] > 0) {
+            if (i > 32 && i < 127) // the ascii code 3shan de visbale char fel file 
+                printf("%-11c %d\n", i, freq[i]);// print the char in 11 spaces so the count line up 
+            else                                        //othe codes like space dont show so we print there number 
+                printf("(code %3d)  %d\n", i, freq[i]); 
+        }
+    }
+}
+
+// de main bs 3shan a2dar agrab bs part 2 tested on that pdf file the total matched the file size 
+int main() {
+    int freq[256];
+    int total = countCharacters("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf", freq);
+    printTable(freq);
+    printf("Total = %d\n", total);
+    return 0;
 }
 
