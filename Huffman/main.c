@@ -15,6 +15,7 @@ struct Node {
     struct Node* left;    // pointer byshwer 3la child el shemal fl tree
     struct Node* right;   //pointer byshwer 3la child el ymen fl tree
     struct Node* next;    // pointer byshwer 3la el node el baado fl linked list  
+    char code[257];
 };
 
 // func bt3ml node gdeda we bthot feha el harf we 3dad marto wel pointers kolha null
@@ -29,6 +30,7 @@ struct Node* createNode(unsigned char ch, int freq) {
     n->left = NULL;
     n->right = NULL;
     n->next = NULL;
+    n->code[0] = '\0';
     return n;
 }
 
@@ -74,7 +76,7 @@ void printTable(int freq[256]) {
         }
     }
 }
- 
+
 // PART 3 :bthwel el sorted linked list le huffman tree wel for loop betmla el linked list node wahda le kol char el 
 // while loop btkhod asghar etnen we bt3ml parent node we btkhodhom tehthom 3al left we right wel freq heya el sum bt3 el left wel right we btkhod el parent thoto fel linked list 
 // btfdal t3ml keda bto2af lehad mabt2bl node wahda wel node de btb2a el root 
@@ -86,8 +88,8 @@ struct Node* buildTree(int freq[256]) { //make  a node le kol char byzhar we byh
     for (i = 0; i < 256; i++)
         if (freq[i] > 0)
             head = insertSorted(head, createNode((unsigned char)i, freq[i])); //loop 3la el 256 slots lw la2a 3dad fo2 el 0 by3ml node we yhotha fel sorted linked list 
-   // while loop btkhod asghar etnen we bt3ml parent node we btkhodhom tehthom 3al left we right wel freq heya el sum bt3 el left wel right we btkhod el parent thoto fel linked list
-        // btfdal t3ml keda bto2af lehad mabt2bl node wahda wel node de btb2a el root 
+    // while loop btkhod asghar etnen we bt3ml parent node we btkhodhom tehthom 3al left we right wel freq heya el sum bt3 el left wel right we btkhod el parent thoto fel linked list
+         // btfdal t3ml keda bto2af lehad mabt2bl node wahda wel node de btb2a el root 
     while (head != NULL && head->next != NULL) {
         struct Node* a = head;
         struct Node* b = head->next;
@@ -109,17 +111,70 @@ void freeTree(struct Node* root) {
     free(root);
 }
 
-// temporary main to test part 3
+// PART 4
+void GenerateCodes(struct Node* root, char CurrentCode[], int Length) { //root: el node el wa2fen 3leha dlw fel tree 
+    if (root == NULL)                                                   //CurrentCode:lama byroh left benzwed fe "0" right "1"
+        //length: counter for left and right steps fe el tree
+        return;
+    if (root->left == NULL && root->right == NULL) {                 //de if condation 3shan law el file fe harf 1 bs law mslan 
+        //fe 'aaa'el code bet3o yb2a '0'        
+        if (Length == 0) {
+            CurrentCode[0] = '0';
+            Length = 1;
+        }
+        CurrentCode[Length] = '\0';
+        strcpy(root->code, CurrentCode);
+        return;
+    }
+    CurrentCode[Length] = '0';
+    GenerateCodes(root->left, CurrentCode, Length + 1);
+    CurrentCode[Length] = '1';
+    GenerateCodes(root->right, CurrentCode, Length + 1);
+}
+
+struct Node* SearchChar(struct Node* root, int ch) {
+    if (root == NULL)
+        return NULL;
+    if (root->left == NULL && root->right == NULL) { //benshof de leaf wla la 
+        if (root->ch == ch)                         // be ne cheak el char el fel leaf howa howa el char el bendwar 3aleh
+            return root;
+        return NULL;
+    }
+    struct Node* found = SearchChar(root->left, ch); //ben3ml lama el root de matb2ash leaf bendwar fel left el awal 
+    //law mal2nhosh we ndwar fel right be ne return pointer lel node el
+    if (found != NULL)                                // feha el char aw null lw msh mawgod 
+        return found;
+    else
+        return SearchChar(root->right, ch);
+}
+// loops on all 256 chars, and every char found in the tree,
+// writes its number and its code in the .cod file
+int SaveCodes(const char* codName, struct Node* root, int total) {
+    int i;
+    FILE* f = fopen(codName, "w");
+    if (f == NULL)
+        return 0;
+    fprintf(f, "%d\n", total); // the first line is the total number of chars
+    for (i = 0; i < 256; i++) {
+        struct Node* n = SearchChar(root, i);
+        if (n != NULL)
+            fprintf(f, "%d %s\n", i, n->code);
+    }
+    fclose(f);
+    return 1;
+}
+
+// temporary main to test part 4
 int main() {
     int freq[256];
+    char code[257]; // max code is 255, 256 for '\0', 257 safety slot
+
     int total = countCharacters("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf", freq);
-    if (total == -1) {
-        printf("cannot open the file\n");
-        return 1;
-    }
     struct Node* root = buildTree(freq);
-    if (root != NULL)
-        printf("Total = %d, Root = %d\n", total, root->freq);
+    GenerateCodes(root, code, 0);
+    SaveCodes("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf.cod", root, total);
+
+    printf("Total = %d\n", total);
     freeTree(root);
     return 0;
 }
