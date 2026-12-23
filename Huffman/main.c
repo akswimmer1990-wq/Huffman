@@ -41,46 +41,85 @@ struct Node* insertSorted(struct Node* head, struct Node* n) {
     }
     struct Node* cur = head;
     while (cur->next != NULL && cur->next->freq <= n->freq) //loop lehad matl2e el makan el sah lel el node el gdeda 
-        cur = cur->next; 
+        cur = cur->next;
     n->next = cur->next; //hena ehna benhshor el node el gdeda fel nos ben currant wel node wel node el baado 
     cur->next = n;
     return head; // el head zy mahowa matghyarsh 
-} 
-// PART 2 : function counts  every char in the file and returns the total number of chars 
+}
+// PART 2 : function counts  every char in the file and returns the total number of chars
 int countCharacters(const char* fileName, int freq[256]) {
     int i, c, total = 0;
     for (i = 0; i < 256; i++) // set all 256 slots to 0 before counting
-        freq[i] = 0;                     //we ehna ben3ml keda 3shan ne clear el memory garbage   
-    FILE* f = fopen(fileName, "rb");    // we used rb no r so windows dosent change the line endings 
-    if (f == NULL) //if the fie didnot open return -1 3shan keda ehna ben20l en el file da msh shghal 3shan mostahel ykon fe file hagmo bel negative 
-        return -1;             //la2en el file mostahel ykon a2al men zero 
-    while ((c = fgetc(f)) != EOF) { // loop betkra2 el file harf harf we kol harf betzwed khanto 1 we betzwed lehad el end of the file 
+        freq[i] = 0;                     //we ehna ben3ml keda 3shan ne clear el memory garbage
+    FILE* f = fopen(fileName, "rb");    // we used rb no r so windows dosent change the line ending
+    if (f == NULL) //if the fie didnot open return -1 3shan keda ehna ben20l en el file da msh shghal 3shan mostahel ykon fe file hagmo bel negative
+        return -1;            //la2en el file mostahel ykon a2al men zero
+    while ((c = fgetc(f)) != EOF) { // loop betkra2 el file harf harf we kol harf betzwed khanto 1 we betzwed lehad el end of the file
         freq[c]++;
         total++;
     }
-    fclose(f);// close the file afteer finshing 
+    fclose(f);// close the file afteer finshing
     return total; // betrga3 3dad el hrof kolo
 }
-  //print every char zahar and it's count 
-void printTable(int freq[256]) { 
+//print every char zahar and it's count
+void printTable(int freq[256]) {
     int i;
     printf("Char  Count\n");
     for (i = 0; i < 256; i++) {
         if (freq[i] > 0) {
-            if (i > 32 && i < 127) // the ascii code 3shan de visbale char fel file 
-                printf("%-11c %d\n", i, freq[i]);// print the char in 11 spaces so the count line up 
-            else                                        //othe codes like space dont show so we print there number 
-                printf("(code %3d)  %d\n", i, freq[i]); 
+            if (i > 32 && i < 127) // the ascii code 3shan de visbale char fel file
+                printf("%-11c %d\n", i, freq[i]);// print the char in 11 spaces so the count line up
+            else                       //othe codes like space dont show so we print there number
+                printf("(code %3d)  %d\n", i, freq[i]);
         }
     }
 }
+ 
+// PART 3 :bthwel el sorted linked list le huffman tree wel for loop betmla el linked list node wahda le kol char el 
+// while loop btkhod asghar etnen we bt3ml parent node we btkhodhom tehthom 3al left we right wel freq heya el sum bt3 el left wel right we btkhod el parent thoto fel linked list 
+// btfdal t3ml keda bto2af lehad mabt2bl node wahda wel node de btb2a el root 
+//fretree method free the childern first b3d keda el parents 3shan mankhsrsh el pointers to the childern 
+struct Node* buildTree(int freq[256]) { //make  a node le kol char byzhar we byhoto fel sorted list 
+    struct Node* head = NULL; // the linked list starts empty 
+    int i;
 
-// de main bs 3shan a2dar agrab bs part 2 tested on that pdf file the total matched the file size 
+    for (i = 0; i < 256; i++)
+        if (freq[i] > 0)
+            head = insertSorted(head, createNode((unsigned char)i, freq[i])); //loop 3la el 256 slots lw la2a 3dad fo2 el 0 by3ml node we yhotha fel sorted linked list 
+   // while loop btkhod asghar etnen we bt3ml parent node we btkhodhom tehthom 3al left we right wel freq heya el sum bt3 el left wel right we btkhod el parent thoto fel linked list
+        // btfdal t3ml keda bto2af lehad mabt2bl node wahda wel node de btb2a el root 
+    while (head != NULL && head->next != NULL) {
+        struct Node* a = head;
+        struct Node* b = head->next;
+        head = b->next;
+
+        struct Node* parent = createNode(0, a->freq + b->freq);
+        parent->left = a;
+        parent->right = b;
+        head = insertSorted(head, parent);
+    }
+    return head;
+}
+//  fretree method free the childern first b3d keda el parents 3shan mankhsrsh el pointers to the childern
+void freeTree(struct Node* root) {
+    if (root == NULL)
+        return;
+    freeTree(root->left);
+    freeTree(root->right);
+    free(root);
+}
+
+// temporary main to test part 3
 int main() {
     int freq[256];
     int total = countCharacters("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf", freq);
-    printTable(freq);
-    printf("Total = %d\n", total);
+    if (total == -1) {
+        printf("cannot open the file\n");
+        return 1;
+    }
+    struct Node* root = buildTree(freq);
+    if (root != NULL)
+        printf("Total = %d, Root = %d\n", total, root->freq);
+    freeTree(root);
     return 0;
 }
-
