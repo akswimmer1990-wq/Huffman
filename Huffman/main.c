@@ -252,14 +252,78 @@ struct Node* LoadTree(const char* codName, int* total) { //total pointer 3shan e
     return root;
 }
 
-// temporary main to test LoadTree
+// PART 7 : decompression 3aks part 5, benakhod el .cod wel .com we neraga3 el file el asly
+// Decompress bt2ra el .com bit bit we temshy fel tree, we kol ma tewsal le leaf tekteb el char
+int Decompress(const char* compName, const char* origName, struct Node* root, int total) {
+    int number, i;
+    int count = 0;       // 3dad el chars elly katabnaha le7ad delwa2ty
+
+    FILE* compFile = fopen(compName, "rb");   // neftah el compressed file 3shan ne2ra meno bytes
+    if (compFile == NULL)
+        return 0;
+    FILE* origFile = fopen(origName, "wb");   // el file elly hanekteb feh el asly
+    if (origFile == NULL) {
+        fclose(compFile);
+        return 0;
+    }
+
+    struct Node* cur = root;     // nebda2 men el root
+    while (count < total && (number = fgetc(compFile)) != EOF) {  // ne2ra byte byte le7ad ma nekteb kol el chars aw el file yekhlas
+        for (i = 128; i > 0; i = i / 2) {     // ne tala3 el 8 bits men el byte: 128 64 32 16 8 4 2 1
+            if (number >= i) {                // law el number akbar aw ysawy i yb2a el bit 1, nerou7 right
+                cur = cur->right;
+                number = number - i;          // neshel el bit dah 3shan neshof elly ba3do
+            }
+            else {                            // el bit 0, nerou7 left
+                cur = cur->left;
+            }
+
+            if (cur == NULL)                  // tare2 msh mawgod fel tree yb2a el file bayez
+                break;
+            if (cur->left == NULL && cur->right == NULL) {  // weselna le leaf ya3ny la2ena char
+                fputc(cur->ch, origFile);     // nekteb el char fel file
+                count++;
+                cur = root;                   // nerga3 lel root 3shan el code bta3 el char elly ba3do
+                if (count == total)            // katabna kol el chars, no2af 3shan mane2rash asfar el padding
+                    break;
+            }
+        }
+        if (cur == NULL)
+            break;
+    }
+
+    fclose(compFile);
+    fclose(origFile);
+    if (count == total)      // law katabna kol el chars yb2a el file rege3 sa7
+        return 1;
+    else
+        return 0;
+}
+
+// temporary main to test part 7
 int main() {
     int total = 0;
-    struct Node* root = LoadTree("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf.cod", &total);
-    if (root == NULL)
+    char name[] = "C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf";
+    char codName[300];
+    char comName[300];
+    char outName[300];
+
+    strcpy(codName, name);
+    strcat(codName, ".cod");
+    strcpy(comName, name);
+    strcat(comName, ".com");
+    strcpy(outName, name);
+    strcat(outName, ".back.pdf");
+
+    struct Node* root = LoadTree(codName, &total);
+    if (root == NULL) {
         printf("cannot open the cod file\n");
+        return 1;
+    }
+    if (Decompress(comName, outName, root, total) == 1)
+        printf("done, size = %d\n", total);
     else
-        printf("Total = %d\n", total);
+        printf("error in the com file\n");
     freeTree(root);
     return 0;
 }
