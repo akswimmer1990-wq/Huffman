@@ -1,4 +1,4 @@
-// Huffman file compression 
+// Huffman file compression and decompression 
 
 #define _CRT_SECURE_NO_WARNINGS   
 #include <stdio.h>
@@ -10,7 +10,7 @@
 //PART 1: node and sorted linked list 
 
 struct Node {
-    unsigned char ch;     // the character ehna estkhdmna unsigned char 3shan char el 3ady momken yakhod val bel negative -128 to 127 lakn unsigend char 0 le 256 we da mohem 3shan ben3ed el horof fe array fe 256 slot we negative momken ybwazha
+    unsigned char ch;     // the character ehna estkhdmna unsigned char 3shan char el 3ady momken yakhod val bel negative -128 to 127 lakn unsigend char 0 le 255 we da mohem 3shan ben3ed el horof fe array fe 256 slot we negative momken ybwazha
     int freq;             // 3dad el marat el char zahar feha fl file 
     struct Node* left;    // pointer byshwer 3la child el shemal fl tree
     struct Node* right;   //pointer byshwer 3la child el ymen fl tree
@@ -44,8 +44,9 @@ struct Node* insertSorted(struct Node* head, struct Node* n) {
     struct Node* cur = head;
     while (cur->next != NULL && cur->next->freq <= n->freq) //loop lehad matl2e el makan el sah lel el node el gdeda 
         cur = cur->next;
-    n->next = cur->next; //hena ehna benhshor el node el gdeda fel nos ben currant wel node wel node el baado 
-    cur->next = n;
+    struct Node* temp = cur->next; // temp beyshel el address bt3 el node el baad cur 3shan manday3sh ba2y el list
+    cur->next = n; //hena ehna benhshor el node el gdeda fel nos ben currant wel node wel node el baado 
+    n->next = temp;
     return head; // el head zy mahowa matghyarsh 
 }
 // PART 2 : function counts  every char in the file and returns the total number of chars
@@ -116,9 +117,9 @@ void GenerateCodes(struct Node* root, char CurrentCode[], int Length) { //root: 
     if (root == NULL)                                                   //CurrentCode:lama byroh left benzwed fe "0" right "1"
         //length: counter for left and right steps fe el tree
         return;
-    if (root->left == NULL && root->right == NULL) {                 //de if condation 3shan law el file fe harf 1 bs law mslan 
-        //fe 'aaa'el code bet3o yb2a '0'        
-        if (Length == 0) {
+    if (root->left == NULL && root->right == NULL) {                 //benshof de leaf wla la 
+        if (Length == 0) {                                           //de if condation 3shan law el file fe harf 1 bs law mslan 
+            //fe 'aaa'el code bet3o yb2a '0'        
             CurrentCode[0] = '0';
             Length = 1;
         }
@@ -216,26 +217,49 @@ int Compress(const char* OrigName, const char* compName, struct Node* root) {
     fclose(CompFile);
     return 1;
 }
-// temporary main to test part 5
-int main()
-{
-    int freq[256];
+// PART 6
+// LoadTree bt2ra el .cod file we tebny el tree men el awal
+struct Node* LoadTree(const char* codName, int* total) { //total pointer 3shan el func te3raf teghayar 2emto fel main
+    int ch, i;
     char code[257];
-    char name[] = "C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf";
-    char codName[300];
-    char comName[300];
 
-    strcpy(codName, name);
-    strcat(codName, ".cod");
-    strcpy(comName, name);
-    strcat(comName, ".com");
+    FILE* f = fopen(codName, "r");   // r bas msh rb 3shan el .cod file text 3ady
+    if (f == NULL)                   // law el file mafta7sh neraga3 null
+        return NULL;
+    if (fscanf(f, "%d", total) != 1) {  // awel satr fel .cod howa el total, law mal2ahosh yb2a el file feh moshkela
+        fclose(f);
+        return NULL;
+    }
 
-    int total = countCharacters(name, freq);
-    struct Node* root = buildTree(freq);
-    GenerateCodes(root, code, 0);
-    SaveCodes(codName, root, total);
-    printf("write = %d\n", Compress(name, comName, root));
-    printf("Total = %d\n", total);
+    struct Node* root = createNode(0, 0);  // root fady nebda2 nebny 3aleh el tree
+    while (fscanf(f, "%d %256s", &ch, code) == 2) {  // kol satr feh 7agten: rakam el char wel code bta3o
+        struct Node* cur = root;                     // kol char nebda2 men el root men el awal
+        for (i = 0; code[i] != '\0'; i++) {          // nemshy 3la el code rakam rakam
+            if (code[i] == '0') {                    // 0 ya3ny left
+                if (cur->left == NULL)               // law mafesh node hena ne3mel wa7da gdeda
+                    cur->left = createNode(0, 0);
+                cur = cur->left;
+            }
+            else {                                   // 1 ya3ny right
+                if (cur->right == NULL)
+                    cur->right = createNode(0, 0);
+                cur = cur->right;
+            }
+        }
+        cur->ch = ch;     // akher el tare2 heya el leaf fa ne7ot feha el char
+    }
+    fclose(f);
+    return root;
+}
+
+// temporary main to test LoadTree
+int main() {
+    int total = 0;
+    struct Node* root = LoadTree("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf.cod", &total);
+    if (root == NULL)
+        printf("cannot open the cod file\n");
+    else
+        printf("Total = %d\n", total);
     freeTree(root);
     return 0;
 }
