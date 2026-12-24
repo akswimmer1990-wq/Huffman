@@ -163,17 +163,78 @@ int SaveCodes(const char* codName, struct Node* root, int total) {
     fclose(f);
     return 1;
 }
+//part 5
+// compression code: reads the original file char by char,
+// puts the code of every char in a byte, and every 8 bits writes them in the .com file
+// if the last byte is not full fill it with zeros
+int Compress(const char* OrigName, const char* compName, struct Node* root) {
+    int c, i;
+    int number = 0;
+    int count = 0;
 
-// temporary main to test part 4
-int main() {
+    FILE* origFile = fopen(OrigName, "rb");  // opens the original file to read it as bytes
+    if (origFile == NULL)                   //// if the file cannot be opened, return 0
+        return 0;
+    FILE* CompFile = fopen(compName, "wb"); /// opens the compressed file to write in it as bytes
+    if (CompFile == NULL) {                 // if it cannot write in the file, return 0
+        fclose(origFile);
+        return 0;
+    }
+
+    while ((c = fgetc(origFile)) != EOF)   // read the original file character by character until the end of the file
+    {
+        struct Node* n = SearchChar(root, c);   // find the leaf of this char in the tree, it has its code
+
+        for (i = 0; n->code[i] != '\0'; i++)   // go on the code of the char, bit by bit
+        {
+            if (n->code[i] == '1')             // if the bit is 1 shift left and add 1
+                number = number * 2 + 1;
+            else                               // if the bit is 0 shift left only
+                number = number * 2;
+
+            count++;                           // one more bit in the byte
+
+            if (count == 8)                    // the byte is full (8 bits), write it in the .com file and start a new one
+            {
+                fputc(number, CompFile);
+                number = 0;
+                count = 0;
+            }
+        }
+    }
+
+
+    if (count > 0) {                  // if the last byte is not full, fill it with zeros (padding)
+        while (count < 8) {
+            number = number * 2;
+            count++;
+        }
+        fputc(number, CompFile);
+    }
+
+    fclose(origFile);
+    fclose(CompFile);
+    return 1;
+}
+// temporary main to test part 5
+int main()
+{
     int freq[256];
-    char code[257]; // max code is 255, 256 for '\0', 257 safety slot
+    char code[257];
+    char name[] = "C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf";
+    char codName[300];
+    char comName[300];
 
-    int total = countCharacters("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf", freq);
+    strcpy(codName, name);
+    strcat(codName, ".cod");
+    strcpy(comName, name);
+    strcat(comName, ".com");
+
+    int total = countCharacters(name, freq);
     struct Node* root = buildTree(freq);
     GenerateCodes(root, code, 0);
-    SaveCodes("C:\\Users\\user\\Downloads\\calc 2\\Calculus 2_partial fractions_sheet 5 _Fall 2026.pdf.cod", root, total);
-
+    SaveCodes(codName, root, total);
+    printf("write = %d\n", Compress(name, comName, root));
     printf("Total = %d\n", total);
     freeTree(root);
     return 0;
